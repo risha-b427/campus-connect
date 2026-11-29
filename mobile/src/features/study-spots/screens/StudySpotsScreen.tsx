@@ -10,6 +10,7 @@ import {
 
 import SpotFilters from "../components/SpotFilters";
 import StudySpotCard from "../components/StudySpotCard";
+import { StudySpotsMap } from "../components/StudySpotsMap";
 import { filterSpots, NO_FILTERS, type SpotFilterValues } from "../filterSpots";
 import { useSpots } from "../hooks/useSpots";
 import { FAKE_USER_LOCATION } from "@/shared/data/mockStudySpots";
@@ -43,14 +44,19 @@ export function StudySpotsScreen() {
             <Text style={styles.title}>Find a Study Spot</Text>
 
             {!loading && !error ? (
-              <>
-                <Text style={styles.subtitle}>
-                  {visibleSpots.length === spots.length
-                    ? `Explore ${spots.length} places to study around campus.`
-                    : `Showing ${visibleSpots.length} of ${spots.length} places.`}
-                </Text>
-                <SpotFilters value={filters} onChange={setFilters} />
-              </>
+              <Text style={styles.subtitle}>
+                {visibleSpots.length === spots.length
+                  ? `Explore ${spots.length} places to study around campus.`
+                  : `Showing ${visibleSpots.length} of ${spots.length} places.`}
+              </Text>
+            ) : null}
+
+            <View style={styles.mapBox}>
+              <StudySpotsMap />
+            </View>
+
+            {!loading && !error ? (
+              <SpotFilters value={filters} onChange={setFilters} />
             ) : null}
           </View>
         }
@@ -102,6 +108,11 @@ const styles = StyleSheet.create({
   subtitle: {
     fontSize: 15,
     color: "#475569",
+  },
+  mapBox: {
+    height: 300,
+    borderRadius: 16,
+    overflow: "hidden",
   },
   loading: {
     marginTop: 40,

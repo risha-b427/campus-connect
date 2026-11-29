@@ -16,11 +16,12 @@ export function useSpots() {
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
+    // Wait until someone is logged in; fetchSpots sends their token.
     if (!accessToken) return;
     // Ignore the response if the screen closed before it arrived.
     let cancelled = false;
 
-    fetchSpots(accessToken)
+    fetchSpots()
       .then(
         (result) => {
           if (cancelled) return;

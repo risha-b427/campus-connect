@@ -1,4 +1,4 @@
-import { apiGet } from "@/shared/lib/api";
+import { getSpots, type ApiSpot } from "@/shared/lib/api";
 
 export type SpotType =
   | "Cafe"
@@ -8,26 +8,11 @@ export type SpotType =
   | "Outdoor"
   | "Lounge";
 
-// One item from GET /api/spots (see backend/docs/routes/spots.md).
-export type Spot = {
-  id: string;
-  name: string;
-  description: string | null;
-  buildingId: string;
-  building: string;
-  latitude: number;
-  longitude: number;
-  spotType: SpotType;
-  // People checked in right now (checked in, not checked out yet).
-  activeCheckInCount: number;
-  // 1–10 averages from people checked in right now; null when nobody is.
-  averageNoise: number | null;
-  averageCrowdedness: number | null;
-  // 1–5 average of all ratings; null when there are none.
-  averageRating: number | null;
-  ratingCount: number;
-};
+// One item from GET /api/spots (see backend/docs/routes/spots.md), with
+// spotType narrowed to the six types the database allows so filters can use it.
+export type Spot = Omit<ApiSpot, "spotType"> & { spotType: SpotType };
 
-export function fetchSpots(accessToken: string): Promise<Spot[]> {
-  return apiGet<Spot[]>("/api/spots", accessToken);
+// The backend only returns these six types (the database enforces it).
+export function fetchSpots(): Promise<Spot[]> {
+  return getSpots() as Promise<Spot[]>;
 }
