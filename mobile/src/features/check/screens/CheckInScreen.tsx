@@ -131,7 +131,7 @@ export default function CheckInScreen() {
     return (
       <ScrollView contentContainerStyle={styles.container}>
         <Text style={styles.title}>
-          You're checked in at {spotName(myCheckIn.spotId)}!
+          You&apos;re checked in at {spotName(myCheckIn.spotId)}!
         </Text>
         <Text style={styles.note}>
           {peopleLabel(countFor(myCheckIn.spotId))}

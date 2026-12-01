@@ -104,3 +104,26 @@ export function endCheckIn(
     body: { busyness, noise, rating },
   });
 }
+
+// Used by the feed: GET a protected API route with a token you already have.
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+export async function apiGet<T>(path: string, accessToken: string): Promise<T> {
+  const response = await fetch(`${API_URL}${path}`, {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+
+  if (!response.ok) {
+    const body = await response.json().catch(() => null);
+    throw new ApiError(response.status, body?.message ?? `Request failed (${response.status})`);
+  }
+
+  return (await response.json()) as T;
+}

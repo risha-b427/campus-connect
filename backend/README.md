@@ -50,6 +50,7 @@ documentation grouped by resource:
 - [POST /api/check-ins](docs/routes/check-ins.md)
 - [PATCH /api/check-ins/:id/checkout](docs/routes/check-ins.md#patch-apicheck-insidcheckout)
 - [GET /api/check-ins/active](docs/routes/check-ins.md#get-apicheck-insactive)
+- [GET /api/feed](docs/routes/feed.md)
 
 ## Database changes
 

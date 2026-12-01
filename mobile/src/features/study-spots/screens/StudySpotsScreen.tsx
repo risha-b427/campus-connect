@@ -1,27 +1,160 @@
 import { useState } from "react";
-import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
-import { useCheckIns } from "@/features/check/context/CheckInContext";
+import {
+  ActivityIndicator,
+  FlatList,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+
 import type { ApiSpot } from "@/shared/lib/api";
-import { StudySpotsMap } from "../components/StudySpotsMap";
 import { BusynessLegend } from "../components/BusynessLegend";
 import { SpotDetailsModal } from "../components/SpotDetailsModal";
-import { spotStatus } from "../utils/spotPresentation";
+import SpotFilters from "../components/SpotFilters";
+import StudySpotCard from "../components/StudySpotCard";
+import { StudySpotsMap } from "../components/StudySpotsMap";
+import { filterSpots, NO_FILTERS, type SpotFilterValues } from "../filterSpots";
+import { useSpots } from "../hooks/useSpots";
+import { FAKE_USER_LOCATION } from "@/shared/data/mockStudySpots";
+import { distanceInMiles, sortByDistance } from "@/shared/utils/distance";
 
-type ViewMode = "list" | "map";
+// FAKE location (the Main Quad) until we use the phone's GPS with expo-location.
+const userLocation = FAKE_USER_LOCATION;
 
 export function StudySpotsScreen() {
-  const { spots, loading, error, refresh } = useCheckIns();
-  const [mode, setMode] = useState<ViewMode>("list");
+  const { spots, loading, error, reload } = useSpots();
+  const [filters, setFilters] = useState<SpotFilterValues>(NO_FILTERS);
+  // The spot whose details popup is open (tap a pin or a card).
   const [selected, setSelected] = useState<ApiSpot | null>(null);
-  return <View style={styles.screen}>
-    <Text style={styles.title}>Find a Study Spot</Text>
-    <View style={styles.toggle}>
-      {(["list", "map"] as const).map(item => <Pressable key={item} accessibilityRole="button" accessibilityState={{ selected: mode === item }} onPress={() => setMode(item)} style={[styles.toggleButton, mode === item && styles.active]}><Text style={mode === item ? styles.activeText : undefined}>{item === "list" ? "List" : "Map"}</Text></Pressable>)}
+  const filteredSpots = filterSpots(spots, filters);
+  const visibleSpots = filters.nearYou
+    ? sortByDistance(filteredSpots, userLocation)
+    : filteredSpots;
+
+  return (
+    <View style={styles.screen}>
+      <FlatList
+        data={loading || error ? [] : visibleSpots}
+        keyExtractor={(item) => item.id}
+        renderItem={({ item }) => (
+          <Pressable
+            onPress={() => setSelected(item)}
+            accessibilityRole="button"
+            accessibilityLabel={`Details for ${item.name}`}
+          >
+            <StudySpotCard
+              spot={item}
+              distanceMiles={filters.nearYou ? distanceInMiles(userLocation, item) : undefined}
+            />
+          </Pressable>
+        )}
+        contentContainerStyle={styles.listContent}
+        ListHeaderComponent={
+          <View style={styles.heading}>
+            <Text style={styles.title}>Find a Study Spot</Text>
+
+            {!loading && !error ? (
+              <Text style={styles.subtitle}>
+                {visibleSpots.length === spots.length
+                  ? `Explore ${spots.length} places to study around campus.`
+                  : `Showing ${visibleSpots.length} of ${spots.length} places.`}
+              </Text>
+            ) : null}
+
+            <View style={styles.mapBox}>
+              <StudySpotsMap spots={visibleSpots} onSelect={setSelected} />
+            </View>
+            <BusynessLegend />
+
+            {!loading && !error ? (
+              <SpotFilters value={filters} onChange={setFilters} />
+            ) : null}
+          </View>
+        }
+        ListEmptyComponent={
+          loading ? (
+            <ActivityIndicator style={styles.loading} />
+          ) : error ? (
+            <View style={styles.messageBox}>
+              <Text style={styles.errorText}>Couldn&apos;t load study spots: {error}</Text>
+              <Pressable
+                onPress={reload}
+                accessibilityRole="button"
+                style={({ pressed }) => [styles.retryButton, pressed && styles.retryButtonPressed]}
+              >
+                <Text style={styles.retryText}>Try again</Text>
+              </Pressable>
+            </View>
+          ) : (
+            <View style={styles.messageBox}>
+              <Text style={styles.messageText}>
+                {spots.length === 0 ? "No study spots found." : "No spots match these filters."}
+              </Text>
+            </View>
+          )
+        }
+      />
+      <SpotDetailsModal spot={selected} onClose={() => setSelected(null)} />
     </View>
-    <BusynessLegend />
-    {error ? <Pressable onPress={refresh}><Text style={styles.error}>{error} · Tap to retry</Text></Pressable> : null}
-    {loading && spots.length === 0 ? <Text>Loading spots…</Text> : mode === "map" ? <View style={styles.map}><StudySpotsMap spots={spots} onSelect={setSelected} /></View> : <FlatList data={spots} keyExtractor={spot => spot.id} renderItem={({ item }) => { const status = spotStatus(item); return <Pressable style={styles.row} accessibilityRole="button" accessibilityLabel={`Details for ${item.name}`} onPress={() => setSelected(item)}><View style={[styles.dot, { backgroundColor: status.color }]} /><View style={styles.rowText}><Text style={styles.rowTitle}>{item.name}</Text><Text style={styles.secondary}>{item.building} · {item.spotType}</Text></View><Text style={styles.secondary}>{item.activeCheckInCount} here</Text></Pressable>; }} ListEmptyComponent={<Text>No study spots found.</Text>} />}
-    <SpotDetailsModal spot={selected} onClose={() => setSelected(null)} />
-  </View>;
+  );
 }
-const styles = StyleSheet.create({ screen: { flex: 1, padding: 16, backgroundColor: "#F4F6FA" }, title: { fontSize: 26, fontWeight: "700", color: "#172033" }, toggle: { flexDirection: "row", gap: 8, marginTop: 12 }, toggleButton: { minWidth: 72, minHeight: 44, justifyContent: "center", alignItems: "center", borderRadius: 8, backgroundColor: "#E2E8F0" }, active: { backgroundColor: "#1D4ED8" }, activeText: { color: "white", fontWeight: "600" }, map: { flex: 1, minHeight: 300, overflow: "hidden", borderRadius: 8 }, error: { color: "#B91C1C", padding: 8 }, row: { flexDirection: "row", alignItems: "center", gap: 12, padding: 14, backgroundColor: "white", borderBottomWidth: StyleSheet.hairlineWidth, borderColor: "#CBD5E1" }, dot: { width: 12, height: 12, borderRadius: 6 }, rowText: { flex: 1, gap: 4 }, rowTitle: { fontSize: 16, fontWeight: "600", color: "#172033" }, secondary: { fontSize: 13, color: "#475569" } });
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: "#F4F6FA",
+  },
+  listContent: {
+    padding: 20,
+    paddingBottom: 40,
+  },
+  heading: {
+    marginBottom: 20,
+    gap: 16,
+  },
+  title: {
+    fontSize: 28,
+    fontWeight: "800",
+    color: "#172033",
+  },
+  subtitle: {
+    fontSize: 15,
+    color: "#475569",
+  },
+  mapBox: {
+    height: 300,
+    borderRadius: 16,
+    overflow: "hidden",
+  },
+  loading: {
+    marginTop: 40,
+  },
+  messageBox: {
+    alignItems: "center",
+    gap: 12,
+    marginTop: 40,
+  },
+  messageText: {
+    fontSize: 15,
+    color: "#475569",
+  },
+  errorText: {
+    fontSize: 15,
+    color: "#B91C1C",
+    textAlign: "center",
+  },
+  retryButton: {
+    borderRadius: 999,
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+    backgroundColor: "#172033",
+  },
+  retryButtonPressed: {
+    opacity: 0.8,
+  },
+  retryText: {
+    color: "#FFFFFF",
+    fontWeight: "700",
+  },
+});

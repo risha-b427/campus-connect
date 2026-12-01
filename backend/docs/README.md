@@ -11,6 +11,7 @@ The local API base URL is `http://localhost:3000`. Routes are grouped by their b
 | POST | `/api/check-ins` | Supabase access token | [Check in](routes/check-ins.md#post-apicheck-ins) |
 | PATCH | `/api/check-ins/:id/checkout` | Supabase access token | [Check out](routes/check-ins.md#patch-apicheck-insidcheckout) |
 | GET | `/api/check-ins/active` | Supabase access token | [Active check-ins](routes/check-ins.md#get-apicheck-insactive) |
+| GET | `/api/feed` | Supabase access token | [Feed](routes/feed.md) |
 
 Keep all methods for a resource in the same file (for example, future
 `GET /api/check-ins` and `POST /api/check-ins` belong in `routes/check-ins.md`),
