@@ -1,15 +1,21 @@
 import { useState } from "react";
-import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { useCheckIns } from "@/features/check/context/CheckInContext";
+import { BUSYNESS_DOT } from "@/shared/components/BusynessBadge";
+import {
+  Button,
+  Card,
+  Dot,
+  ErrorNotice,
+  Loading,
+  Pill,
+  Screen,
+  ScreenHeader,
+  SectionHeader,
+} from "@/shared/ui/components";
+import { colors, fonts, radius, space } from "@/shared/ui/theme";
+import { getBusynessLevel } from "@/shared/utils/busyness";
 
 function peopleLabel(count: number) {
   if (count === 0) return "No one here yet";
@@ -20,28 +26,38 @@ function peopleLabel(count: number) {
 // A row of tappable numbers from 1 to max
 function NumberRow({
   label,
+  hint,
   max,
   value,
   onChange,
 }: {
   label: string;
+  hint?: string;
   max: number;
   value: number | null;
   onChange: (n: number) => void;
 }) {
   return (
     <View style={styles.ratingRow}>
-      <Text style={styles.ratingLabel}>{label}</Text>
+      <View style={styles.ratingHead}>
+        <Text style={styles.ratingLabel}>{label}</Text>
+        {hint ? <Text style={styles.ratingHint}>{hint}</Text> : null}
+      </View>
       <View style={styles.ratingButtons}>
         {Array.from({ length: max }, (_, i) => i + 1).map((n) => (
           <Pressable
             key={n}
-            style={[styles.ratingButton, value === n && styles.ratingSelected]}
+            style={({ pressed }) => [
+              styles.ratingButton,
+              value === n && styles.ratingSelected,
+              pressed && { opacity: 0.8 },
+            ]}
             onPress={() => onChange(n)}
+            accessibilityRole="button"
+            accessibilityLabel={`${label} ${n}`}
+            accessibilityState={{ selected: value === n }}
           >
-            <Text style={value === n ? styles.ratingTextSelected : undefined}>
-              {n}
-            </Text>
+            <Text style={[styles.ratingText, value === n && styles.ratingTextSelected]}>{n}</Text>
           </Pressable>
         ))}
       </View>
@@ -107,21 +123,20 @@ export default function CheckInScreen() {
     if (ok) setIsCheckingOut(false);
   }
 
-  const errorBox = error ? (
-    <View style={styles.errorBox}>
-      <Text style={styles.errorText}>{error}</Text>
-      <Pressable onPress={refresh}>
-        <Text style={styles.retry}>Try again</Text>
-      </Pressable>
-    </View>
-  ) : null;
+  const errorBox = error ? <ErrorNotice message={error} onRetry={refresh} /> : null;
+
+  const dotFor = (spotId: string) => {
+    const occupancy = spots.find((s) => s.id === spotId)?.busyness?.occupancy;
+    return occupancy == null ? colors.unknown : BUSYNESS_DOT[getBusynessLevel(occupancy)];
+  };
 
   // First load
   if (loading && spots.length === 0) {
     return (
-      <View style={[styles.container, styles.center]}>
-        <ActivityIndicator />
-      </View>
+      <Screen>
+        <ScreenHeader title="Check in" />
+        <Loading />
+      </Screen>
     );
   }
 
@@ -129,148 +144,146 @@ export default function CheckInScreen() {
   if (myCheckIn) {
     const canSubmit = !!outBusyness && !!outNoise && !saving;
     return (
-      <ScrollView contentContainerStyle={styles.container}>
-        <Text style={styles.title}>
-          You&apos;re checked in at {spotName(myCheckIn.spotId)}!
-        </Text>
-        <Text style={styles.note}>
-          {peopleLabel(countFor(myCheckIn.spotId))}
-        </Text>
-        {myCheckIn.note ? (
-          <Text style={styles.note}>Working on: {myCheckIn.note}</Text>
-        ) : null}
+      <Screen>
+        <ScreenHeader title="Check in" subtitle="Check out when you leave so the numbers stay accurate." />
         {errorBox}
 
+        <Card emphasis style={styles.hero}>
+          <Pill label="Checked in" tone="success" dotColor={colors.success} />
+          <Text style={styles.heroTitle}>{spotName(myCheckIn.spotId)}</Text>
+          <Text style={styles.heroMeta}>{peopleLabel(countFor(myCheckIn.spotId))}</Text>
+          {myCheckIn.note ? <Text style={styles.heroNote}>Working on: {myCheckIn.note}</Text> : null}
+        </Card>
+
         {isCheckingOut ? (
-          <>
-            <Text style={styles.columnTitle}>How is it now? (1 = low, 10 = high)</Text>
-            <NumberRow label="Busyness" max={10} value={outBusyness} onChange={setOutBusyness} />
-            <NumberRow label="Noise" max={10} value={outNoise} onChange={setOutNoise} />
-            <NumberRow
-              label="Overall rating of this spot (optional, 1-5)"
-              max={5}
-              value={overall}
-              onChange={setOverall}
-            />
-            <Pressable
-              style={[styles.button, !canSubmit && styles.buttonDisabled]}
+          <Card style={styles.form}>
+            <SectionHeader title="Before you go" />
+            <NumberRow label="Busyness" hint="1 = empty, 10 = packed" max={10} value={outBusyness} onChange={setOutBusyness} />
+            <NumberRow label="Noise" hint="1 = silent, 10 = loud" max={10} value={outNoise} onChange={setOutNoise} />
+            <NumberRow label="Rate this spot" hint="optional" max={5} value={overall} onChange={setOverall} />
+            <Button
+              label={saving ? "Saving..." : "Submit and check out"}
               onPress={handleSubmitCheckOut}
               disabled={!canSubmit}
-            >
-              <Text style={styles.buttonText}>
-                {saving ? "Saving..." : "Submit and check out"}
-              </Text>
-            </Pressable>
-          </>
+              loading={saving}
+            />
+            <Button label="Cancel" variant="secondary" onPress={() => setIsCheckingOut(false)} />
+          </Card>
         ) : (
-          <Pressable style={styles.button} onPress={startCheckOut}>
-            <Text style={styles.buttonText}>Check out</Text>
-          </Pressable>
+          <Button label="Check out" variant="secondary" onPress={startCheckOut} />
         )}
-      </ScrollView>
+      </Screen>
     );
   }
 
   // View shown before checking in
   const canCheckIn = !!selectedSpotId && !!busyness && !!noise && !saving;
   return (
-    <ScrollView contentContainerStyle={styles.container}>
-      <Text style={styles.title}>
-        Check into a study spot and leave your ratings!
-      </Text>
+    <Screen>
+      <ScreenHeader title="Check in" subtitle="Pick where you're studying and tell others what it's like." />
       {errorBox}
 
-      <Text style={styles.columnTitle}>Popular right now</Text>
-      {popularSpots.map((spot) => (
-        <Pressable
-          key={spot.id}
-          style={[styles.spot, selectedSpotId === spot.id && styles.spotSelected]}
-          onPress={() => setSelectedSpotId(spot.id)}
-        >
-          <Text style={styles.spotTitle}>{spot.name}</Text>
-          <Text style={styles.count}>{peopleLabel(countFor(spot.id))}</Text>
-        </Pressable>
-      ))}
+      <View>
+        <SectionHeader title="1. Pick a spot" />
+        <View style={styles.spotList}>
+          {popularSpots.map((spot) => {
+            const selected = selectedSpotId === spot.id;
+            return (
+              <Pressable
+                key={spot.id}
+                style={({ pressed }) => [styles.spot, selected && styles.spotSelected, pressed && { opacity: 0.85 }]}
+                onPress={() => setSelectedSpotId(spot.id)}
+                accessibilityRole="button"
+                accessibilityState={{ selected }}
+              >
+                <Dot color={dotFor(spot.id)} />
+                <View style={styles.spotText}>
+                  <Text style={styles.spotTitle}>{spot.name}</Text>
+                  <Text style={styles.count}>{peopleLabel(countFor(spot.id))}</Text>
+                </View>
+                <View style={[styles.radio, selected && styles.radioOn]} />
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
 
-      <NumberRow label="How busy is it? (1-10)" max={10} value={busyness} onChange={setBusyness} />
-      <NumberRow label="How noisy is it? (1-10)" max={10} value={noise} onChange={setNoise} />
+      <Card style={styles.form}>
+        <SectionHeader title="2. How is it?" />
+        <NumberRow label="How busy is it?" hint="1 = empty, 10 = packed" max={10} value={busyness} onChange={setBusyness} />
+        <NumberRow label="How noisy is it?" hint="1 = silent, 10 = loud" max={10} value={noise} onChange={setNoise} />
+        <View>
+          <Text style={styles.ratingLabel}>What are you working on?</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="Optional, e.g. CS 374 homework"
+            placeholderTextColor={colors.muted}
+            value={note}
+            onChangeText={setNote}
+            maxLength={200}
+          />
+        </View>
+      </Card>
 
-      <TextInput
-        style={styles.input}
-        placeholder="What are you working on? (optional)"
-        value={note}
-        onChangeText={setNote}
-        maxLength={200}
-      />
-
-      <Pressable
-        style={[styles.button, !canCheckIn && styles.buttonDisabled]}
+      <Button
+        label={saving ? "Checking in..." : selectedSpotId ? `Check in at ${spotName(selectedSpotId)}` : "Check in"}
         onPress={handleCheckIn}
         disabled={!canCheckIn}
-      >
-        <Text style={styles.buttonText}>
-          {saving
-            ? "Checking in..."
-            : selectedSpotId
-              ? `Check in at ${spotName(selectedSpotId)}`
-              : "Check in"}
-        </Text>
-      </Pressable>
-    </ScrollView>
+        loading={saving}
+      />
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { padding: 20, paddingTop: 48 },
-  center: { flex: 1, alignItems: "center", justifyContent: "center" },
-  title: { fontSize: 20, fontWeight: "bold", marginBottom: 16 },
-  note: { fontSize: 16, marginBottom: 16 },
-  columnTitle: { fontSize: 15, fontWeight: "600", marginBottom: 8 },
+  hero: { gap: space.sm, backgroundColor: colors.aquaSoft },
+  heroTitle: { ...fonts.title, fontSize: 24 },
+  heroMeta: { ...fonts.body, color: colors.inkSoft },
+  heroNote: { ...fonts.small, color: colors.inkSoft, fontStyle: "italic" },
+  form: { gap: space.lg },
+  spotList: { gap: space.sm },
   spot: {
-    padding: 10,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.md,
+    padding: space.md + 2,
     borderWidth: 1,
-    borderColor: "#ccc",
-    borderRadius: 8,
-    marginBottom: 8,
+    borderColor: colors.line,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
   },
-  spotSelected: { backgroundColor: "#cfe3ff", borderColor: "#3b82f6" },
-  spotTitle: { fontSize: 14, fontWeight: "500" },
-  count: { fontSize: 12, color: "#666", marginTop: 2 },
+  spotSelected: { borderColor: colors.lineStrong, borderWidth: 1.5, backgroundColor: colors.aquaSoft },
+  spotText: { flex: 1 },
+  spotTitle: { fontSize: 15, fontWeight: "800", color: colors.ink },
+  count: { ...fonts.small, marginTop: 1 },
+  radio: { width: 18, height: 18, borderRadius: 9, borderWidth: 1.5, borderColor: colors.line },
+  radioOn: { borderColor: colors.ink, borderWidth: 5 },
   input: {
     borderWidth: 1,
-    borderColor: "#ccc",
-    borderRadius: 8,
-    padding: 12,
-    marginVertical: 12,
+    borderColor: colors.line,
+    borderRadius: radius.md,
+    padding: space.md,
+    marginTop: space.sm,
+    fontSize: 15,
+    color: colors.ink,
+    backgroundColor: colors.page,
   },
-  button: {
-    backgroundColor: "#3b82f6",
-    padding: 14,
-    borderRadius: 8,
-    alignItems: "center",
-  },
-  buttonDisabled: { backgroundColor: "#9ca3af" },
-  buttonText: { color: "white", fontWeight: "bold" },
-  ratingRow: { marginTop: 8, marginBottom: 8 },
-  ratingLabel: { fontSize: 15, fontWeight: "500", marginBottom: 6 },
+  ratingRow: { gap: space.sm },
+  ratingHead: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: space.sm },
+  ratingLabel: { fontSize: 15, fontWeight: "800", color: colors.ink },
+  ratingHint: { ...fonts.small, fontSize: 12 },
   ratingButtons: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   ratingButton: {
-    width: 36,
-    height: 36,
-    borderWidth: 1,
-    borderColor: "#ccc",
-    borderRadius: 8,
+    width: 38,
+    height: 38,
+    borderWidth: 1.5,
+    borderColor: colors.line,
+    borderRadius: radius.sm,
     alignItems: "center",
     justifyContent: "center",
+    backgroundColor: colors.surface,
   },
-  ratingSelected: { backgroundColor: "#3b82f6", borderColor: "#3b82f6" },
-  ratingTextSelected: { color: "white", fontWeight: "bold" },
-  errorBox: {
-    backgroundColor: "#fee2e2",
-    borderRadius: 8,
-    padding: 12,
-    marginBottom: 12,
-  },
-  errorText: { color: "#991b1b" },
-  retry: { color: "#991b1b", fontWeight: "bold", marginTop: 6 },
+  ratingSelected: { backgroundColor: colors.ink, borderColor: colors.ink },
+  ratingText: { fontSize: 15, fontWeight: "700", color: colors.ink },
+  ratingTextSelected: { color: colors.white },
 });

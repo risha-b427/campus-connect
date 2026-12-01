@@ -1,8 +1,10 @@
 import { StyleSheet, Text, View } from "react-native";
 
-// Placeholder profile picture: a coloured circle with the person's initial.
+import { colors } from "@/shared/ui/theme";
+
+// Placeholder profile picture: a rounded square with the person's initials.
 // Swap in a real photo once users have profile pictures.
-const COLORS = ["#f97066", "#f79009", "#12b76a", "#2e90fa", "#7a5af8", "#ee46bc"];
+const COLORS = [colors.ink, "#2D6A86", "#3E8E9E", "#5B6FA8", "#B5654A", "#7A5C99"];
 
 // The same name always gets the same colour.
 function colorForName(name: string) {
@@ -11,6 +13,15 @@ function colorForName(name: string) {
     hash = (hash + char.charCodeAt(0)) % COLORS.length;
   }
   return COLORS[hash];
+}
+
+function initials(name: string) {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0].toUpperCase())
+    .join("");
 }
 
 type AvatarProps = {
@@ -22,29 +33,16 @@ export function Avatar({ name, size = 64 }: AvatarProps) {
   return (
     <View
       style={[
-        styles.circle,
-        {
-          width: size,
-          height: size,
-          borderRadius: size / 2,
-          backgroundColor: colorForName(name),
-        },
+        styles.box,
+        { width: size, height: size, borderRadius: size * 0.3, backgroundColor: colorForName(name) },
       ]}
     >
-      <Text style={[styles.initial, { fontSize: size * 0.45 }]}>
-        {name.charAt(0).toUpperCase()}
-      </Text>
+      <Text style={[styles.initial, { fontSize: size * 0.38 }]}>{initials(name) || "?"}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  circle: {
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  initial: {
-    color: "#fff",
-    fontWeight: "600",
-  },
+  box: { alignItems: "center", justifyContent: "center" },
+  initial: { color: colors.white, fontWeight: "800" },
 });

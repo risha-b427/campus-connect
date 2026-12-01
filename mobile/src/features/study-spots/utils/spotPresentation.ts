@@ -1,13 +1,14 @@
 import type { ApiSpot } from "../../../shared/lib/api";
 import { BUSYNESS_LABELS, getBusynessLevel } from "../../../shared/utils/busyness";
+import { colors } from "../../../shared/ui/theme";
 
 // Hours and pricing are not yet supplied by the spots API.
 export type SpotDetails = ApiSpot & { hours?: string | null; isFree?: boolean | null; area?: string | null };
 
 export const BUSYNESS_COLORS = {
-  quiet: "#15803D", moderate: "#EAB308", busy: "#DC2626", full: "#DC2626",
+  quiet: colors.quiet, moderate: colors.moderate, busy: colors.busy, full: colors.full,
 };
-export const UNKNOWN_COLOR = "#64748B";
+export const UNKNOWN_COLOR = colors.unknown;
 
 export function spotStatus(spot: Pick<ApiSpot, "busyness">) {
   const occupancy = spot.busyness?.occupancy;

@@ -1,5 +1,9 @@
 import { StyleSheet, Text, View } from "react-native";
 
+import { BusynessBadge } from "@/shared/components/BusynessBadge";
+import { Card, Pill } from "@/shared/ui/components";
+import { colors, fonts, space } from "@/shared/ui/theme";
+import { getBusynessLevel } from "@/shared/utils/busyness";
 import { formatMiles } from "@/shared/utils/distance";
 import type { Spot } from "../api";
 import { getNoiseLevel } from "../noise";
@@ -17,14 +21,14 @@ function peopleHereText(count: number): string {
 }
 
 export default function StudySpotCard({ spot, distanceMiles }: StudySpotCardProps) {
+  const occupancy = spot.busyness?.occupancy;
+  const level = occupancy == null ? null : getBusynessLevel(occupancy);
+
   return (
-    <View style={styles.card}>
+    <Card style={styles.card}>
       <View style={styles.header}>
         <Text style={styles.name}>{spot.name}</Text>
-
-        <View style={styles.badge}>
-          <Text style={styles.badgeText}>{spot.spotType}</Text>
-        </View>
+        <Pill label={spot.spotType} tone="aqua" />
       </View>
 
       <Text style={styles.building}>
@@ -38,58 +42,22 @@ export default function StudySpotCard({ spot, distanceMiles }: StudySpotCardProp
         </Text>
       ) : null}
 
-      <Text style={styles.peopleHere}>
-        {getNoiseLevel(spot)} · {peopleHereText(spot.activeCheckInCount)}
-      </Text>
-    </View>
+      <View style={styles.footer}>
+        <BusynessBadge level={level} />
+        <Text style={styles.meta}>
+          Noise: {getNoiseLevel(spot)} · {peopleHereText(spot.activeCheckInCount)}
+        </Text>
+      </View>
+    </Card>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    backgroundColor: "#FFFFFF",
-    borderColor: "#DCE2EA",
-    borderWidth: 1,
-    borderRadius: 16,
-    padding: 18,
-    marginBottom: 12,
-  },
-  header: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 12,
-  },
-  name: {
-    flex: 1,
-    fontSize: 19,
-    fontWeight: "700",
-    color: "#172033",
-  },
-  badge: {
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    backgroundColor: "#E0E7FF",
-  },
-  badgeText: {
-    fontSize: 12,
-    fontWeight: "700",
-    color: "#172033",
-  },
-  building: {
-    marginTop: 10,
-    fontSize: 16,
-    color: "#475569",
-  },
-  description: {
-    marginTop: 8,
-    fontSize: 14,
-    color: "#475569",
-  },
-  peopleHere: {
-    marginTop: 10,
-    fontSize: 14,
-    fontWeight: "600",
-    color: "#172033",
-  },
+  card: { gap: space.sm },
+  header: { flexDirection: "row", alignItems: "flex-start", gap: space.md },
+  name: { ...fonts.title, fontSize: 18, flex: 1 },
+  building: { ...fonts.small, color: colors.inkSoft },
+  description: { ...fonts.small },
+  footer: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: space.sm, marginTop: space.xs },
+  meta: { fontSize: 13, fontWeight: "700", color: colors.ink },
 });

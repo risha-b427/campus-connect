@@ -10,6 +10,8 @@ import {
   View,
 } from "react-native";
 
+import { colors } from "@/shared/ui/theme";
+
 import { AuthButton } from "@/features/auth/components/AuthButton";
 import { Entrance } from "@/features/auth/components/Entrance";
 import { authStyles as styles } from "@/features/auth/authStyles";
@@ -71,7 +73,7 @@ export function ForgotPasswordScreen() {
               accessibilityLabel="Email"
               onChangeText={setEmail}
               placeholder="you@school.edu"
-              placeholderTextColor="#94A3B8"
+              placeholderTextColor={colors.muted}
               autoCapitalize="none"
               autoCorrect={false}
               keyboardType="email-address"

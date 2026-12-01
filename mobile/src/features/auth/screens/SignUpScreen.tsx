@@ -9,6 +9,8 @@ import {
   View,
 } from "react-native";
 
+import { colors } from "@/shared/ui/theme";
+
 import { PasswordInput } from "@/features/auth/components/PasswordInput";
 import { AuthButton } from "@/features/auth/components/AuthButton";
 import { Entrance } from "@/features/auth/components/Entrance";
@@ -82,7 +84,7 @@ export function SignUpScreen() {
             accessibilityLabel="Email"
             onChangeText={setEmail}
             placeholder="you@school.edu"
-            placeholderTextColor="#94A3B8"
+            placeholderTextColor={colors.muted}
             autoCapitalize="none"
             autoCorrect={false}
             keyboardType="email-address"

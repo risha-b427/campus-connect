@@ -1,5 +1,7 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 
+import { Chip } from "@/shared/ui/components";
+import { fonts, space } from "@/shared/ui/theme";
 import { SPOT_TYPES, type SpotFilterValues } from "../filterSpots";
 import { NOISE_LEVELS } from "../noise";
 
@@ -8,26 +10,14 @@ type SpotFiltersProps = {
   onChange: (value: SpotFilterValues) => void;
 };
 
-type ChipProps = {
-  label: string;
-  selected: boolean;
-  onPress: () => void;
-};
-
-function Chip({ label, selected, onPress }: ChipProps) {
+function FilterRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityState={{ selected }}
-      style={({ pressed }) => [
-        styles.chip,
-        selected && styles.chipSelected,
-        pressed && styles.chipPressed,
-      ]}
-    >
-      <Text style={[styles.chipText, selected && styles.chipTextSelected]}>{label}</Text>
-    </Pressable>
+    <View style={styles.group}>
+      <Text style={styles.label}>{label}</Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
+        {children}
+      </ScrollView>
+    </View>
   );
 }
 
@@ -36,92 +26,31 @@ function Chip({ label, selected, onPress }: ChipProps) {
 export default function SpotFilters({ value, onChange }: SpotFiltersProps) {
   return (
     <View style={styles.container}>
-      <Text style={styles.label}>Type</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
-        <Chip
-          label="All"
-          selected={value.type === null}
-          onPress={() => onChange({ ...value, type: null })}
-        />
+      <FilterRow label="Type">
+        <Chip label="All" selected={value.type === null} onPress={() => onChange({ ...value, type: null })} />
         {SPOT_TYPES.map((type) => (
-          <Chip
-            key={type}
-            label={type}
-            selected={value.type === type}
-            onPress={() => onChange({ ...value, type })}
-          />
+          <Chip key={type} label={type} selected={value.type === type} onPress={() => onChange({ ...value, type })} />
         ))}
-      </ScrollView>
+      </FilterRow>
 
-      <Text style={styles.label}>Noise</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
-        <Chip
-          label="All"
-          selected={value.noise === null}
-          onPress={() => onChange({ ...value, noise: null })}
-        />
+      <FilterRow label="Noise">
+        <Chip label="All" selected={value.noise === null} onPress={() => onChange({ ...value, noise: null })} />
         {NOISE_LEVELS.map((noise) => (
-          <Chip
-            key={noise}
-            label={noise}
-            selected={value.noise === noise}
-            onPress={() => onChange({ ...value, noise })}
-          />
+          <Chip key={noise} label={noise} selected={value.noise === noise} onPress={() => onChange({ ...value, noise })} />
         ))}
-      </ScrollView>
+      </FilterRow>
 
-      <Text style={styles.label}>Sort</Text>
-      <View style={styles.row}>
-        <Chip
-          label="A–Z"
-          selected={!value.nearYou}
-          onPress={() => onChange({ ...value, nearYou: false })}
-        />
-        <Chip
-          label="Near you"
-          selected={value.nearYou}
-          onPress={() => onChange({ ...value, nearYou: true })}
-        />
-      </View>
+      <FilterRow label="Sort">
+        <Chip label="A–Z" selected={!value.nearYou} onPress={() => onChange({ ...value, nearYou: false })} />
+        <Chip label="Near you" selected={value.nearYou} onPress={() => onChange({ ...value, nearYou: true })} />
+      </FilterRow>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    gap: 8,
-  },
-  label: {
-    fontSize: 13,
-    fontWeight: "700",
-    color: "#475569",
-  },
-  row: {
-    flexDirection: "row",
-    gap: 8,
-    paddingBottom: 4,
-  },
-  chip: {
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: "#DCE2EA",
-    backgroundColor: "#FFFFFF",
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-  },
-  chipSelected: {
-    backgroundColor: "#172033",
-    borderColor: "#172033",
-  },
-  chipPressed: {
-    opacity: 0.8,
-  },
-  chipText: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: "#172033",
-  },
-  chipTextSelected: {
-    color: "#FFFFFF",
-  },
+  container: { gap: space.md },
+  group: { gap: space.sm },
+  label: { ...fonts.label },
+  row: { flexDirection: "row", gap: space.sm, paddingBottom: 2 },
 });

@@ -1,5 +1,19 @@
 import { useEffect, useState } from "react";
-import { AccessibilityInfo, Animated, Easing } from "react-native";
+import { AccessibilityInfo, Animated, Easing, StyleSheet, Text, View } from "react-native";
+
+import { Checker, PlusMarks } from "@/shared/ui/Checker";
+import { colors, space } from "@/shared/ui/theme";
+
+// The Campus Connect wordmark shown at the top of every login/sign-up screen.
+function Brand() {
+  return (
+    <View style={styles.brand}>
+      <Checker pattern={["x.x", ".x.", "x.x"]} size={8} color={colors.ink} />
+      <Text style={styles.brandText}>Campus Connect</Text>
+      <PlusMarks />
+    </View>
+  );
+}
 
 type EntranceProps = {
   children: React.ReactNode;
@@ -52,7 +66,13 @@ export function Entrance({ children, shake }: EntranceProps) {
         ],
       }}
     >
+      <Brand />
       {children}
     </Animated.View>
   );
 }
+
+const styles = StyleSheet.create({
+  brand: { flexDirection: "row", alignItems: "center", gap: space.md, marginBottom: space.xxl },
+  brandText: { flex: 1, fontSize: 18, fontWeight: "900", letterSpacing: -0.3, color: colors.ink },
+});

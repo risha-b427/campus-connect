@@ -1,25 +1,15 @@
-import { StyleSheet, Text, View } from "react-native";
+import { EmptyState, Screen } from "@/shared/ui/components";
 
 type ScreenPlaceholderProps = {
   title: string;
+  message?: string;
 };
 
-export function ScreenPlaceholder({ title }: ScreenPlaceholderProps) {
+// For screens that aren't built yet. Matches the rest of the app.
+export function ScreenPlaceholder({ title, message = "We're still building this one." }: ScreenPlaceholderProps) {
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>{title}</Text>
-    </View>
+    <Screen>
+      <EmptyState title={`${title} is coming soon`} message={message} />
+    </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  title: {
-    fontSize: 24,
-    fontWeight: "600",
-  },
-});

@@ -1,12 +1,5 @@
 import { useState } from "react";
-import {
-  ActivityIndicator,
-  FlatList,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { FlatList, Pressable, StyleSheet, View } from "react-native";
 
 import type { ApiSpot } from "@/shared/lib/api";
 import { BusynessLegend } from "../components/BusynessLegend";
@@ -18,6 +11,15 @@ import { filterSpots, NO_FILTERS, type SpotFilterValues } from "../filterSpots";
 import { useSpots } from "../hooks/useSpots";
 import { FAKE_USER_LOCATION } from "@/shared/data/mockStudySpots";
 import { distanceInMiles, sortByDistance } from "@/shared/utils/distance";
+import {
+  EmptyState,
+  ErrorNotice,
+  listContentStyle,
+  Loading,
+  Screen,
+  ScreenHeader,
+} from "@/shared/ui/components";
+import { colors, radius, space } from "@/shared/ui/theme";
 
 // FAKE location (the Main Quad) until we use the phone's GPS with expo-location.
 const userLocation = FAKE_USER_LOCATION;
@@ -32,8 +34,15 @@ export function StudySpotsScreen() {
     ? sortByDistance(filteredSpots, userLocation)
     : filteredSpots;
 
+  const subtitle =
+    loading || error
+      ? "Find a place to study around campus."
+      : visibleSpots.length === spots.length
+        ? `${spots.length} places to study around campus.`
+        : `Showing ${visibleSpots.length} of ${spots.length} places.`;
+
   return (
-    <View style={styles.screen}>
+    <Screen scroll={false}>
       <FlatList
         data={loading || error ? [] : visibleSpots}
         keyExtractor={(item) => item.id}
@@ -49,112 +58,44 @@ export function StudySpotsScreen() {
             />
           </Pressable>
         )}
-        contentContainerStyle={styles.listContent}
+        contentContainerStyle={listContentStyle}
         ListHeaderComponent={
           <View style={styles.heading}>
-            <Text style={styles.title}>Find a Study Spot</Text>
-
-            {!loading && !error ? (
-              <Text style={styles.subtitle}>
-                {visibleSpots.length === spots.length
-                  ? `Explore ${spots.length} places to study around campus.`
-                  : `Showing ${visibleSpots.length} of ${spots.length} places.`}
-              </Text>
-            ) : null}
-
+            <ScreenHeader title="Study spots" subtitle={subtitle} />
             <View style={styles.mapBox}>
               <StudySpotsMap spots={visibleSpots} onSelect={setSelected} />
             </View>
             <BusynessLegend />
-
-            {!loading && !error ? (
-              <SpotFilters value={filters} onChange={setFilters} />
-            ) : null}
+            {error ? <ErrorNotice message={`Couldn't load study spots: ${error}`} onRetry={reload} /> : null}
+            {!loading && !error ? <SpotFilters value={filters} onChange={setFilters} /> : null}
           </View>
         }
         ListEmptyComponent={
           loading ? (
-            <ActivityIndicator style={styles.loading} />
-          ) : error ? (
-            <View style={styles.messageBox}>
-              <Text style={styles.errorText}>Couldn&apos;t load study spots: {error}</Text>
-              <Pressable
-                onPress={reload}
-                accessibilityRole="button"
-                style={({ pressed }) => [styles.retryButton, pressed && styles.retryButtonPressed]}
-              >
-                <Text style={styles.retryText}>Try again</Text>
-              </Pressable>
-            </View>
-          ) : (
-            <View style={styles.messageBox}>
-              <Text style={styles.messageText}>
-                {spots.length === 0 ? "No study spots found." : "No spots match these filters."}
-              </Text>
-            </View>
+            <Loading />
+          ) : error ? undefined : (
+            <EmptyState
+              title={spots.length === 0 ? "No study spots found" : "No spots match these filters"}
+              message={spots.length === 0 ? undefined : "Try a different type or noise level."}
+            />
           )
         }
       />
       <SpotDetailsModal spot={selected} onClose={() => setSelected(null)} />
-    </View>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: "#F4F6FA",
-  },
-  listContent: {
-    padding: 20,
-    paddingBottom: 40,
-  },
   heading: {
-    marginBottom: 20,
-    gap: 16,
-  },
-  title: {
-    fontSize: 28,
-    fontWeight: "800",
-    color: "#172033",
-  },
-  subtitle: {
-    fontSize: 15,
-    color: "#475569",
+    gap: space.lg,
+    marginBottom: space.sm,
   },
   mapBox: {
     height: 300,
-    borderRadius: 16,
+    borderRadius: radius.lg,
+    borderWidth: 1.5,
+    borderColor: colors.lineStrong,
     overflow: "hidden",
-  },
-  loading: {
-    marginTop: 40,
-  },
-  messageBox: {
-    alignItems: "center",
-    gap: 12,
-    marginTop: 40,
-  },
-  messageText: {
-    fontSize: 15,
-    color: "#475569",
-  },
-  errorText: {
-    fontSize: 15,
-    color: "#B91C1C",
-    textAlign: "center",
-  },
-  retryButton: {
-    borderRadius: 999,
-    paddingHorizontal: 18,
-    paddingVertical: 10,
-    backgroundColor: "#172033",
-  },
-  retryButtonPressed: {
-    opacity: 0.8,
-  },
-  retryText: {
-    color: "#FFFFFF",
-    fontWeight: "700",
   },
 });

@@ -34,7 +34,7 @@ export function AuthButton({ label, onPress, loading = false }: AuthButtonProps)
         accessibilityState={{ disabled: loading, busy: loading }}
       >
         {loading ? (
-          <ActivityIndicator color="#FF5F05" />
+          <ActivityIndicator color="#FFFFFF" />
         ) : (
           <Text style={styles.buttonText}>{label}</Text>
         )}

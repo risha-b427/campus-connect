@@ -1,39 +1,31 @@
 import { useState, type ReactNode } from "react";
-import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { StyleSheet, Text, View } from "react-native";
 
 import { useAuth } from "@/features/auth/AuthProvider";
+import { useCheckIns } from "@/features/check/context/CheckInContext";
+import { useFeed } from "@/features/feed/useFeed";
+import { Avatar } from "@/shared/components/Avatar";
+import { Button, Card, Dot, Pill, Screen, ScreenHeader, SectionHeader } from "@/shared/ui/components";
+import { colors, fonts, radius, space } from "@/shared/ui/theme";
 import { supabase } from "@/shared/lib/supabase";
 import { mockStudySpots } from "@/shared/data/mockStudySpots";
 import { mockCheckIns } from "@/shared/data/mockCheckIns";
 import type { CheckIn } from "@/shared/types";
 
-// Stands in for the logged-in user until login is hooked up.
+// SAMPLE DATA: check-in history and stats below still come from mockCheckIns
+// until the backend has a "my check-ins" endpoint. Name, current check-in and
+// connections are real.
 const DEMO_USER_ID = "u1";
 
 // Only show the newest few so the list stays short for heavy users.
 const RECENT_LIMIT = 5;
 const TOP_SPOTS_LIMIT = 3;
 
-type Profile = {
-  name: string;
-  major: string;
-  year: string;
-  bio: string;
-};
-
 type Connection = {
-  // matches a userId in mockCheckIns
   id: string;
   name: string;
-  major: string;
+  // Where they are checked in right now, if anywhere.
+  studyingAt: string | null;
 };
 
 type SpotStats = {
@@ -41,22 +33,6 @@ type SpotStats = {
   visits: number;
   minutes: number;
 };
-
-// Fake profile until the backend exists.
-const PROFILE: Profile = {
-  name: "Jordan Lee",
-  major: "Computer Science",
-  year: "Sophomore",
-  bio: "Night owl, coffee-fueled. Usually hunting for a quiet corner with an outlet.",
-};
-
-// Fake friends until connections come from the database. Their ids match
-// users in mockCheckIns, so we can show where they're studying right now.
-const CONNECTIONS: Connection[] = [
-  { id: "u2", name: "Alex Kim", major: "Statistics" },
-  { id: "u3", name: "Priya Patel", major: "Mathematics" },
-  { id: "u5", name: "Maya Chen", major: "Economics" },
-];
 
 const MONTHS = [
   "Jan",
@@ -120,21 +96,6 @@ function getTopSpots(checkIns: CheckIn[], now: number): SpotStats[] {
   );
 }
 
-function findActiveCheckIn(userId: string): CheckIn | undefined {
-  return mockCheckIns.find(
-    (checkIn) => checkIn.userId === userId && !checkIn.endedAt,
-  );
-}
-
-function getInitials(name: string): string {
-  return name
-    .split(" ")
-    .filter((part) => part.length > 0)
-    .slice(0, 2)
-    .map((part) => part[0].toUpperCase())
-    .join("");
-}
-
 function formatTimestamp(timestamp: string): string {
   const date = new Date(timestamp);
   const hours = date.getHours();
@@ -164,9 +125,9 @@ type SectionProps = {
 
 function Section({ title, children }: SectionProps) {
   return (
-    <View style={styles.section}>
-      <Text style={styles.sectionTitle}>{title}</Text>
-      {children}
+    <View>
+      <SectionHeader title={title} />
+      <View style={styles.section}>{children}</View>
     </View>
   );
 }
@@ -178,12 +139,12 @@ type StatTileProps = {
 
 function StatTile({ label, value }: StatTileProps) {
   return (
-    <View style={styles.statTile}>
+    <Card style={styles.statTile}>
       <Text style={styles.statValue} numberOfLines={1} adjustsFontSizeToFit>
         {value}
       </Text>
       <Text style={styles.statLabel}>{label}</Text>
-    </View>
+    </Card>
   );
 }
 
@@ -196,7 +157,7 @@ function TopSpotRow({ rank, stats }: TopSpotRowProps) {
   const spot = getSpot(stats.spotId);
 
   return (
-    <View style={styles.row}>
+    <Card style={styles.row}>
       <View style={styles.rank}>
         <Text style={styles.rankText}>{rank}</Text>
       </View>
@@ -216,7 +177,7 @@ function TopSpotRow({ rank, stats }: TopSpotRowProps) {
         </Text>
         <Text style={styles.rowSubtitle}>{formatDuration(stats.minutes)}</Text>
       </View>
-    </View>
+    </Card>
   );
 }
 
@@ -229,7 +190,7 @@ function CheckInRow({ checkIn, now }: CheckInRowProps) {
   const isActive = !checkIn.endedAt;
 
   return (
-    <View style={styles.row}>
+    <Card style={styles.row}>
       <View style={styles.rowText}>
         <Text style={styles.rowTitle} numberOfLines={1}>
           {getSpotName(checkIn.spotId)}
@@ -243,12 +204,11 @@ function CheckInRow({ checkIn, now }: CheckInRowProps) {
           </Text>
         ) : null}
       </View>
-      <View style={[styles.pill, isActive && styles.pillActive]}>
-        <Text style={[styles.pillText, isActive && styles.pillTextActive]}>
-          {isActive ? "Here now" : formatDuration(getMinutes(checkIn, now))}
-        </Text>
-      </View>
-    </View>
+      <Pill
+        label={isActive ? "Here now" : formatDuration(getMinutes(checkIn, now))}
+        tone={isActive ? "success" : "neutral"}
+      />
+    </Card>
   );
 }
 
@@ -257,32 +217,26 @@ type ConnectionRowProps = {
 };
 
 function ConnectionRow({ connection }: ConnectionRowProps) {
-  const activeCheckIn = findActiveCheckIn(connection.id);
-
   return (
-    <View style={styles.row}>
-      <View style={styles.smallAvatar}>
-        <Text style={styles.smallAvatarText}>
-          {getInitials(connection.name)}
-        </Text>
-      </View>
+    <Card style={styles.row}>
+      <Avatar name={connection.name} size={40} />
       <View style={styles.rowText}>
         <Text style={styles.rowTitle} numberOfLines={1}>
           {connection.name}
         </Text>
         <Text style={styles.rowSubtitle} numberOfLines={1}>
-          {activeCheckIn
-            ? `Studying at ${getSpotName(activeCheckIn.spotId)}`
-            : connection.major}
+          {connection.studyingAt ? `Studying at ${connection.studyingAt}` : "Not checked in"}
         </Text>
       </View>
-      {activeCheckIn ? <View style={styles.activeDot} /> : null}
-    </View>
+      {connection.studyingAt ? <Dot color={colors.success} /> : null}
+    </Card>
   );
 }
 
 export function ProfileScreen() {
   const { session } = useAuth();
+  const { spots, myCheckIn } = useCheckIns();
+  const feed = useFeed();
   const [loggingOut, setLoggingOut] = useState(false);
 
   const handleLogout = async () => {
@@ -296,6 +250,17 @@ export function ProfileScreen() {
   // Read the clock once so "Here now" times stay steady between re-renders.
   const [now] = useState(() => Date.now());
 
+  const email = session?.user.email ?? "";
+  const displayName = email.split("@")[0] || "You";
+  const currentSpot = myCheckIn ? spots.find((s) => s.id === myCheckIn.spotId)?.name : undefined;
+
+  // Real connections: everyone who shows up in the feed, newest first.
+  const connections: Connection[] = [];
+  for (const item of feed.items) {
+    if (connections.some((c) => c.id === item.user.id)) continue;
+    connections.push({ id: item.user.id, name: item.user.name, studyingAt: item.isActive ? item.spot.name : null });
+  }
+
   const myCheckIns = sortNewestFirst(
     mockCheckIns.filter((checkIn) => checkIn.userId === DEMO_USER_ID),
   );
@@ -307,282 +272,96 @@ export function ProfileScreen() {
   );
   const averageMinutes =
     myCheckIns.length > 0 ? Math.round(totalMinutes / myCheckIns.length) : 0;
-  const activeCheckIn = myCheckIns.find((checkIn) => !checkIn.endedAt);
 
   return (
-    <SafeAreaView style={styles.container} edges={["top"]}>
-      <ScrollView
-        contentContainerStyle={styles.content}
-        showsVerticalScrollIndicator={false}
-      >
-        <View style={styles.profileCard}>
-          <View style={styles.avatar}>
-            <Text style={styles.avatarText}>{getInitials(PROFILE.name)}</Text>
-          </View>
-          <Text style={styles.name}>{PROFILE.name}</Text>
-          <Text style={styles.email}>{session?.user.email}</Text>
-          <Text style={styles.meta}>
-            {PROFILE.major} · {PROFILE.year}
-          </Text>
-          <Text style={styles.bio}>{PROFILE.bio}</Text>
-          {activeCheckIn ? (
-            <View style={[styles.pill, styles.pillActive, styles.statusPill]}>
-              <Text style={[styles.pillText, styles.pillTextActive]}>
-                Studying at {getSpotName(activeCheckIn.spotId)}
-              </Text>
-            </View>
-          ) : null}
+    <Screen>
+      <ScreenHeader title="Profile" />
+
+      <Card emphasis style={styles.profileCard}>
+        <Avatar name={displayName} size={72} />
+        <View style={styles.profileText}>
+          <Text style={styles.name}>{displayName}</Text>
+          <Text style={styles.email}>{email}</Text>
+          {currentSpot ? (
+            <Pill label={`Studying at ${currentSpot}`} tone="success" dotColor={colors.success} />
+          ) : (
+            <Pill label="Not checked in" />
+          )}
         </View>
+      </Card>
 
-        <View style={styles.statsGrid}>
-          <StatTile label="Check-ins" value={String(myCheckIns.length)} />
-          <StatTile label="Hours studied" value={formatDuration(totalMinutes)} />
-          <StatTile label="Spots visited" value={String(topSpots.length)} />
-          <StatTile label="Avg. session" value={formatDuration(averageMinutes)} />
-        </View>
+      <Section title={`My connections${connections.length ? ` (${connections.length})` : ""}`}>
+        {connections.length > 0 ? (
+          connections.map((connection) => <ConnectionRow key={connection.id} connection={connection} />)
+        ) : (
+          <Text style={styles.empty}>{feed.loading ? "Loading…" : "No connections yet."}</Text>
+        )}
+      </Section>
 
-        <Section title="Top spots">
-          {topSpots.length > 0 ? (
-            topSpots
-              .slice(0, TOP_SPOTS_LIMIT)
-              .map((stats, index) => (
-                <TopSpotRow key={stats.spotId} rank={index + 1} stats={stats} />
-              ))
-          ) : (
-            <Text style={styles.empty}>No spots yet.</Text>
-          )}
-        </Section>
+      <Text style={styles.sampleNote}>
+        Stats, top spots and history below are sample data until check-in history is connected.
+      </Text>
+      <View style={styles.statsGrid}>
+        <StatTile label="Check-ins" value={String(myCheckIns.length)} />
+        <StatTile label="Hours studied" value={formatDuration(totalMinutes)} />
+        <StatTile label="Spots visited" value={String(topSpots.length)} />
+        <StatTile label="Avg. session" value={formatDuration(averageMinutes)} />
+      </View>
 
-        <Section title="Recent check-ins">
-          {recentCheckIns.length > 0 ? (
-            recentCheckIns.map((checkIn) => (
-              <CheckInRow key={checkIn.id} checkIn={checkIn} now={now} />
-            ))
-          ) : (
-            <Text style={styles.empty}>No check-ins yet.</Text>
-          )}
-        </Section>
 
-        <Section title="My connections">
-          {CONNECTIONS.length > 0 ? (
-            CONNECTIONS.map((connection) => (
-              <ConnectionRow key={connection.id} connection={connection} />
-            ))
-          ) : (
-            <Text style={styles.empty}>No connections yet.</Text>
-          )}
-        </Section>
+      <Section title="Top spots">
+        {topSpots.length > 0 ? (
+          topSpots
+            .slice(0, TOP_SPOTS_LIMIT)
+            .map((stats, index) => <TopSpotRow key={stats.spotId} rank={index + 1} stats={stats} />)
+        ) : (
+          <Text style={styles.empty}>No spots yet.</Text>
+        )}
+      </Section>
 
-        <Pressable
-          style={[styles.logoutButton, loggingOut && styles.logoutDisabled]}
-          onPress={handleLogout}
-          disabled={loggingOut}
-        >
-          {loggingOut ? (
-            <ActivityIndicator color="#172033" />
-          ) : (
-            <Text style={styles.logoutText}>Log out</Text>
-          )}
-        </Pressable>
-      </ScrollView>
-    </SafeAreaView>
+      <Section title="Recent check-ins">
+        {recentCheckIns.length > 0 ? (
+          recentCheckIns.map((checkIn) => <CheckInRow key={checkIn.id} checkIn={checkIn} now={now} />)
+        ) : (
+          <Text style={styles.empty}>No check-ins yet.</Text>
+        )}
+      </Section>
+
+      <Button label="Log out" variant="danger" onPress={handleLogout} loading={loggingOut} />
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#F4F6FA",
-  },
-  content: {
-    padding: 16,
-    gap: 20,
-  },
-  profileCard: {
-    alignItems: "center",
-    backgroundColor: "#FFFFFF",
-    borderRadius: 16,
-    padding: 24,
-    borderWidth: 1,
-    borderColor: "#DCE2EA",
-  },
-  avatar: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#13294B",
-    marginBottom: 12,
-  },
-  avatarText: {
-    fontSize: 28,
-    fontWeight: "700",
-    color: "#FFFFFF",
-  },
-  name: {
-    fontSize: 24,
-    fontWeight: "800",
-    color: "#172033",
-  },
-  email: {
-    fontSize: 14,
-    color: "#475569",
-    marginTop: 2,
-  },
-  logoutButton: {
-    backgroundColor: "#FFFFFF",
-    borderColor: "#DCE2EA",
-    borderWidth: 1,
-    borderRadius: 12,
-    paddingVertical: 14,
-    alignItems: "center",
-  },
-  logoutDisabled: {
-    opacity: 0.6,
-  },
-  logoutText: {
-    fontSize: 16,
-    fontWeight: "600",
-    color: "#DC2626",
-  },
-  meta: {
-    fontSize: 15,
-    color: "#475569",
-    marginTop: 4,
-  },
-  bio: {
-    fontSize: 15,
-    lineHeight: 21,
-    color: "#475569",
-    textAlign: "center",
-    marginTop: 12,
-  },
-  statusPill: {
-    marginTop: 16,
-  },
-  statsGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 12,
-  },
+  profileCard: { flexDirection: "row", alignItems: "center", gap: space.lg, backgroundColor: colors.aquaSoft },
+  profileText: { flex: 1, gap: 4 },
+  name: { ...fonts.title, fontSize: 24 },
+  email: { ...fonts.small, marginBottom: space.xs },
+  sampleNote: { ...fonts.small, fontSize: 12, fontStyle: "italic", marginBottom: -space.md },
+  statsGrid: { flexDirection: "row", flexWrap: "wrap", gap: space.md },
   statTile: {
     // two tiles per row, minus half the gap between them
     flexBasis: "47%",
     flexGrow: 1,
-    backgroundColor: "#FFFFFF",
-    borderRadius: 16,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: "#DCE2EA",
   },
-  statValue: {
-    fontSize: 26,
-    fontWeight: "800",
-    color: "#13294B",
-  },
-  statLabel: {
-    fontSize: 13,
-    color: "#475569",
-    marginTop: 4,
-  },
-  section: {
-    gap: 10,
-  },
-  sectionTitle: {
-    fontSize: 19,
-    fontWeight: "700",
-    color: "#172033",
-  },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    backgroundColor: "#FFFFFF",
-    borderRadius: 16,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: "#DCE2EA",
-  },
-  rowText: {
-    flex: 1,
-  },
-  rowTitle: {
-    fontSize: 16,
-    fontWeight: "700",
-    color: "#172033",
-  },
-  rowSubtitle: {
-    fontSize: 13,
-    color: "#475569",
-    marginTop: 2,
-  },
-  rowRight: {
-    alignItems: "flex-end",
-  },
-  rowRightValue: {
-    fontSize: 14,
-    fontWeight: "700",
-    color: "#172033",
-  },
-  note: {
-    fontSize: 14,
-    color: "#172033",
-    marginTop: 6,
-  },
+  statValue: { fontSize: 28, fontWeight: "900", letterSpacing: -0.5, color: colors.ink },
+  statLabel: { ...fonts.label, fontSize: 11, marginTop: 4 },
+  section: { gap: space.sm },
+  row: { flexDirection: "row", alignItems: "center", gap: space.md },
+  rowText: { flex: 1 },
+  rowTitle: { fontSize: 15, fontWeight: "800", color: colors.ink },
+  rowSubtitle: { ...fonts.small, marginTop: 2 },
+  rowRight: { alignItems: "flex-end" },
+  rowRightValue: { fontSize: 14, fontWeight: "800", color: colors.ink },
+  note: { ...fonts.small, color: colors.ink, marginTop: 6 },
   rank: {
     width: 32,
     height: 32,
-    borderRadius: 16,
+    borderRadius: radius.sm,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#E8EDF5",
+    backgroundColor: colors.ink,
   },
-  rankText: {
-    fontSize: 15,
-    fontWeight: "800",
-    color: "#13294B",
-  },
-  pill: {
-    backgroundColor: "#F4F6FA",
-    borderRadius: 999,
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-  },
-  pillActive: {
-    backgroundColor: "#DCFCE7",
-  },
-  pillText: {
-    fontSize: 13,
-    fontWeight: "700",
-    color: "#475569",
-  },
-  pillTextActive: {
-    color: "#166534",
-  },
-  smallAvatar: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#E8EDF5",
-  },
-  smallAvatarText: {
-    fontSize: 15,
-    fontWeight: "700",
-    color: "#13294B",
-  },
-  activeDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    backgroundColor: "#22C55E",
-  },
-  empty: {
-    fontSize: 15,
-    color: "#475569",
-    textAlign: "center",
-    paddingVertical: 16,
-  },
+  rankText: { fontSize: 15, fontWeight: "900", color: colors.white },
+  empty: { ...fonts.small, textAlign: "center", paddingVertical: space.lg },
 });

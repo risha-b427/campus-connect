@@ -1,6 +1,8 @@
 import { StyleSheet, Text, View } from "react-native";
 
 import { Avatar } from "@/shared/components/Avatar";
+import { Card, Pill } from "@/shared/ui/components";
+import { colors, fonts, space } from "@/shared/ui/theme";
 import { timeAgo } from "@/shared/utils/timeAgo";
 
 const AVATAR_SIZE = 44;
@@ -15,15 +17,9 @@ type FeedCheckInCardProps = {
   note?: string | null;
 };
 
-export function FeedCheckInCard({
-  userName,
-  spotName,
-  checkedInAt,
-  isHereNow,
-  note,
-}: FeedCheckInCardProps) {
+export function FeedCheckInCard({ userName, spotName, checkedInAt, isHereNow, note }: FeedCheckInCardProps) {
   return (
-    <View style={styles.card}>
+    <Card style={[styles.card, isHereNow && styles.cardLive]}>
       <Avatar name={userName} size={AVATAR_SIZE} />
       <View style={styles.body}>
         <Text style={styles.message}>
@@ -32,64 +28,24 @@ export function FeedCheckInCard({
           <Text style={styles.bold}>{spotName}</Text>
         </Text>
 
-        {note ? <Text style={styles.note}>{note}</Text> : null}
+        {note ? <Text style={styles.note}>“{note}”</Text> : null}
 
         <View style={styles.footer}>
           <Text style={styles.time}>{timeAgo(new Date(checkedInAt))}</Text>
-          {isHereNow && (
-            <View style={styles.hereNowTag}>
-              <Text style={styles.hereNowText}>here now</Text>
-            </View>
-          )}
+          {isHereNow ? <Pill label="Here now" tone="success" dotColor={colors.success} /> : null}
         </View>
       </View>
-    </View>
+    </Card>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    flexDirection: "row",
-    gap: 12,
-    backgroundColor: "#fff",
-    borderRadius: 12,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: "#e5e5e5",
-  },
-  body: {
-    flex: 1,
-    gap: 4,
-  },
-  message: {
-    fontSize: 15,
-  },
-  bold: {
-    fontWeight: "600",
-  },
-  note: {
-    fontSize: 14,
-    color: "#444",
-    fontStyle: "italic",
-  },
-  footer: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  time: {
-    fontSize: 13,
-    color: "#777",
-  },
-  hereNowTag: {
-    backgroundColor: "#d1fadf",
-    borderRadius: 999,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-  },
-  hereNowText: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: "#027a48",
-  },
+  card: { flexDirection: "row", gap: space.md },
+  cardLive: { borderLeftWidth: 4, borderLeftColor: colors.success },
+  body: { flex: 1, gap: 6 },
+  message: { ...fonts.body },
+  bold: { fontWeight: "800" },
+  note: { ...fonts.small, color: colors.inkSoft, fontStyle: "italic" },
+  footer: { flexDirection: "row", alignItems: "center", gap: space.sm },
+  time: { ...fonts.small },
 });

@@ -8,6 +8,8 @@ import {
   type TextInputProps,
 } from "react-native";
 
+import { colors } from "@/shared/ui/theme";
+
 // A password box with a Show / Hide button on the right.
 export function PasswordInput(props: Omit<TextInputProps, "style" | "secureTextEntry">) {
   const [visible, setVisible] = useState(false);
@@ -15,7 +17,7 @@ export function PasswordInput(props: Omit<TextInputProps, "style" | "secureTextE
   return (
     <View style={styles.wrapper}>
       <TextInput
-        placeholderTextColor="#94A3B8"
+        placeholderTextColor={colors.muted}
         {...props}
         style={styles.input}
         secureTextEntry={!visible}
@@ -39,9 +41,9 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     borderWidth: 1,
-    borderColor: "#DCE2EA",
-    borderRadius: 12,
-    backgroundColor: "#F4F6FA",
+    borderColor: colors.line,
+    borderRadius: 10,
+    backgroundColor: colors.page,
     paddingHorizontal: 14,
     marginBottom: 16,
   },
@@ -49,11 +51,11 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: 12,
     fontSize: 16,
-    color: "#172033",
+    color: colors.ink,
   },
   toggle: {
-    color: "#13294B",
-    fontWeight: "600",
+    color: colors.ink,
+    fontWeight: "800",
     fontSize: 14,
     paddingLeft: 12,
   },
